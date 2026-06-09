@@ -12,7 +12,8 @@
       "@app-types/*": ["src/types/*"],
       "@screens/*": ["src/screens/*"],
       "@data/*": ["src/data/*"],
-      "@navigation/*": ["src/navigation/*"]
+      "@navigation/*": ["src/navigation/*"],
+      "@store/*": ["src/store/*"]
     }
   }
 }

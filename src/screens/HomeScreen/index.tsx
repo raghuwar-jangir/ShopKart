@@ -14,6 +14,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { HomeStackParamList } from '@navigation/types';
 import { CompositeNavigationProp } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { useCartStore } from '@store/cartStore';
 
 type HomeScreenNavigationProps = CompositeNavigationProp<
   NativeStackNavigationProp<HomeStackParamList>,
@@ -23,7 +24,8 @@ type HomeScreenNavigationProps = CompositeNavigationProp<
 export const HomeScreen = ({ navigation }: { navigation: HomeScreenNavigationProps }) => {
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [refreshing, setRefreshing] = useState(false);
-  const [cartCount, setCartCount] = useState(0);
+
+  const { totalCount } = useCartStore();
 
   const filteredProducts: Product[] =
     selectedCategory === 'all' ? PRODUCTS : PRODUCTS.filter((p) => p.category === selectedCategory);
@@ -31,10 +33,6 @@ export const HomeScreen = ({ navigation }: { navigation: HomeScreenNavigationPro
   const handleRefresh = useCallback(() => {
     setRefreshing(true);
     setTimeout(() => setRefreshing(false), 1200);
-  }, []);
-
-  const handleAddToCart = useCallback(() => {
-    setCartCount((prev) => prev + 1);
   }, []);
 
   // WHY FlatList for the whole screen?
@@ -59,7 +57,7 @@ export const HomeScreen = ({ navigation }: { navigation: HomeScreenNavigationPro
           ListHeaderComponent={
             <View>
               <HomeHeader
-                cartCount={cartCount}
+                cartCount={totalCount()}
                 onCartPress={() => {}} // navigation will connect this in Sprint 2
               />
               <BannerCarousel banners={BANNERS} />
@@ -88,7 +86,6 @@ export const HomeScreen = ({ navigation }: { navigation: HomeScreenNavigationPro
                     productId: item.id,
                   })
                 }
-                handleAddToCart={handleAddToCart}
               />
             </View>
           )}
