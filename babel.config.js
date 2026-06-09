@@ -19,6 +19,7 @@ module.exports = function (api) {
             '@data': './src/data',
             '@screens': './src/screens',
             '@navigation': './src/navigation',
+            '@store': './src/store',
           },
         },
       ],

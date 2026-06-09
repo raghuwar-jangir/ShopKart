@@ -5,100 +5,46 @@ import {
   StyleSheet,
   FlatList,
   Pressable,
-  SafeAreaView,
   StatusBar,
   Alert,
   Platform,
 } from 'react-native';
-import { COLORS, SPACING, FONT_SIZE, FONT_WEIGHT, RADIUS, SHADOW } from '../../theme';
-
-// ── Dummy cart data (replaced by Zustand later) ──────────────
-type CartItemType = {
-  id: string;
-  name: string;
-  brand: string;
-  image: string;
-  price: number;
-  variant: string;
-  quantity: number;
-};
-
-const DUMMY_CART: CartItemType[] = [
-  {
-    id: '1',
-    name: 'Sony WH-1000XM5 Wireless Headphones',
-    brand: 'Sony',
-    image: '🎧',
-    price: 2499,
-    variant: 'Black',
-    quantity: 1,
-  },
-  {
-    id: '2',
-    name: 'Noise ColorFit Pro 4 Smart Watch',
-    brand: 'Noise',
-    image: '⌚',
-    price: 3299,
-    variant: '44mm',
-    quantity: 2,
-  },
-  {
-    id: '3',
-    name: 'Nike Air Max 270 Running Shoes',
-    brand: 'Nike',
-    image: '👟',
-    price: 4999,
-    variant: 'Size 9',
-    quantity: 1,
-  },
-];
+import { COLORS, SPACING, FONT_SIZE, FONT_WEIGHT, RADIUS, SHADOW } from '@theme/index';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { useCartStore } from '@store/cartStore';
+import { CartItem } from '@app-types/index';
 
 // ── Helpers ──────────────────────────────────────────────────
 
-const getSubtotal = (items: CartItemType[]) =>
-  items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+const getSubtotal = (items: CartItem[]) =>
+  items.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
 const DELIVERY_THRESHOLD = 999;
 const DELIVERY_FEE = 49;
 
+// Component code here
 export const CartScreen = () => {
-  const [items, setItems] = useState<CartItemType[]>(DUMMY_CART);
-
-  // Increment quantity
-  const increment = (id: string) => {
-    setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, quantity: item.quantity + 1 } : item))
-    );
-  };
-
-  // Decrement — remove item if quantity hits 0
-  const decrement = (id: string) => {
-    setItems((prev) =>
-      prev
-        .map((item) => (item.id === id ? { ...item, quantity: item.quantity - 1 } : item))
-        .filter((item) => item.quantity > 0)
-    );
-  };
+  const { items, removeItem, clearCart, increment, decrement } = useCartStore();
 
   // Remove with confirmation alert
-  const removeItem = (id: string, name: string) => {
+  const removeFromCart = (id: string, name: string) => {
     Alert.alert('Remove item?', `Remove "${name}" from cart?`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Remove',
         style: 'destructive',
-        onPress: () => setItems((prev) => prev.filter((i) => i.id !== id)),
+        onPress: () => removeItem(id),
       },
     ]);
   };
 
-  const clearCart = () => {
+  const clearAll = () => {
     Alert.alert('Clear cart?', 'Remove all items from your cart?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Clear all',
         style: 'destructive',
-        onPress: () => setItems([]),
+        onPress: clearCart,
       },
     ]);
   };
@@ -109,21 +55,23 @@ export const CartScreen = () => {
   const total = subtotal + deliveryFee - discount;
 
   // ── Cart item row ─────────────────────────────────────────
-  const renderItem = ({ item }: { item: CartItemType }) => (
+  const renderItem = ({ item }: { item: CartItem }) => (
     <View style={styles.cartItem}>
       {/* Product image */}
       <View style={styles.itemImage}>
-        <Text style={styles.itemEmoji}>{item.image}</Text>
+        <Text style={styles.itemEmoji}>{item.product.image}</Text>
       </View>
 
       {/* Product info */}
       <View style={styles.itemInfo}>
-        <Text style={styles.itemBrand}>{item.brand}</Text>
+        <Text style={styles.itemBrand}>{item.product.brand}</Text>
         <Text style={styles.itemName} numberOfLines={2}>
-          {item.name}
+          {item.product.name}
         </Text>
-        <Text style={styles.itemVariant}>{item.variant}</Text>
-        <Text style={styles.itemPrice}>₹{(item.price * item.quantity).toLocaleString()}</Text>
+        <Text style={styles.itemVariant}>Black</Text>
+        <Text style={styles.itemPrice}>
+          ₹{(item.product.price * item.quantity).toLocaleString()}
+        </Text>
       </View>
 
       {/* Right side: delete + qty controls */}
@@ -131,8 +79,8 @@ export const CartScreen = () => {
         {/* Delete button */}
         <Pressable
           style={({ pressed }) => [styles.deleteBtn, pressed && styles.deleteBtnPressed]}
-          onPress={() => removeItem(item.id, item.name)}
-          accessibilityLabel={`Remove ${item.name} from cart`}
+          onPress={() => removeFromCart(item.product.id, item.product.name)}
+          accessibilityLabel={`Remove ${item.product.name} from cart`}
           accessibilityRole="button"
         >
           <Text style={styles.deleteIcon}>🗑</Text>
@@ -142,7 +90,7 @@ export const CartScreen = () => {
         <View style={styles.qtyRow}>
           <Pressable
             style={({ pressed }) => [styles.qtyBtn, pressed && styles.qtyBtnPressed]}
-            onPress={() => decrement(item.id)}
+            onPress={() => decrement(item.product.id)}
             accessibilityLabel="Decrease quantity"
             accessibilityRole="button"
           >
@@ -153,7 +101,7 @@ export const CartScreen = () => {
 
           <Pressable
             style={({ pressed }) => [styles.qtyBtn, pressed && styles.qtyBtnPressed]}
-            onPress={() => increment(item.id)}
+            onPress={() => increment(item.product.id)}
             accessibilityLabel="Increase quantity"
             accessibilityRole="button"
           >
@@ -218,57 +166,59 @@ export const CartScreen = () => {
   );
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <StatusBar backgroundColor={COLORS.background} barStyle="dark-content" />
+    <SafeAreaProvider>
+      <SafeAreaView style={styles.safe}>
+        <StatusBar backgroundColor={COLORS.background} barStyle="dark-content" />
 
-      {/* ── Header ── */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>
-          My Cart {items.length > 0 ? `(${items.length})` : ''}
-        </Text>
-        {items.length > 0 && (
-          <Pressable
-            onPress={clearCart}
-            accessibilityLabel="Clear all cart items"
-            accessibilityRole="button"
-          >
-            <Text style={styles.clearAll}>Clear all</Text>
-          </Pressable>
-        )}
-      </View>
-
-      {/* ── List ── */}
-      <FlatList
-        data={items}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-        ListEmptyComponent={<EmptyCart />}
-        ListFooterComponent={items.length > 0 ? <OrderSummary /> : null}
-        renderItem={renderItem}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
-      />
-
-      {/* ── Checkout button — only when cart has items ── */}
-      {items.length > 0 && (
-        <View style={styles.bottomBar}>
-          <View style={styles.totalPreview}>
-            <Text style={styles.totalPreviewLabel}>Total</Text>
-            <Text style={styles.totalPreviewValue}>₹{total.toLocaleString()}</Text>
-          </View>
-          <Pressable
-            style={({ pressed }) => [styles.checkoutBtn, pressed && styles.checkoutBtnPressed]}
-            onPress={() =>
-              Alert.alert('Order Placed! 🎉', 'Your order has been placed successfully.')
-            }
-            accessibilityLabel="Proceed to checkout"
-            accessibilityRole="button"
-          >
-            <Text style={styles.checkoutText}>Checkout →</Text>
-          </Pressable>
+        {/* ── Header ── */}
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>
+            My Cart {items.length > 0 ? `(${items.length})` : ''}
+          </Text>
+          {items.length > 0 && (
+            <Pressable
+              onPress={clearAll}
+              accessibilityLabel="Clear all cart items"
+              accessibilityRole="button"
+            >
+              <Text style={styles.clearAll}>Clear all</Text>
+            </Pressable>
+          )}
         </View>
-      )}
-    </SafeAreaView>
+
+        {/* ── List ── */}
+        <FlatList
+          data={items}
+          keyExtractor={(item) => item.product.id}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={<EmptyCart />}
+          ListFooterComponent={items.length > 0 ? <OrderSummary /> : null}
+          renderItem={renderItem}
+          ItemSeparatorComponent={() => <View style={styles.separator} />}
+        />
+
+        {/* ── Checkout button — only when cart has items ── */}
+        {items.length > 0 && (
+          <View style={styles.bottomBar}>
+            <View style={styles.totalPreview}>
+              <Text style={styles.totalPreviewLabel}>Total</Text>
+              <Text style={styles.totalPreviewValue}>₹{total.toLocaleString()}</Text>
+            </View>
+            <Pressable
+              style={({ pressed }) => [styles.checkoutBtn, pressed && styles.checkoutBtnPressed]}
+              onPress={() =>
+                Alert.alert('Order Placed! 🎉', 'Your order has been placed successfully.')
+              }
+              accessibilityLabel="Proceed to checkout"
+              accessibilityRole="button"
+            >
+              <Text style={styles.checkoutText}>Checkout →</Text>
+            </Pressable>
+          </View>
+        )}
+      </SafeAreaView>
+    </SafeAreaProvider>
   );
 };
 

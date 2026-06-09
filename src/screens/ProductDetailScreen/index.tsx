@@ -15,6 +15,7 @@ import { COLORS, SPACING, FONT_SIZE, FONT_WEIGHT, RADIUS, SHADOW } from '../../t
 import { HomeStackParamList } from '../../navigation/types';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useCartStore } from '@store/cartStore';
 
 // Grab params type for this screen
 // Tells TS: this screen receives { productId: string }
@@ -53,7 +54,7 @@ export const ProductDetailScreen = ({
 
   // Local state: which color/variant selected
   const [selectedVariant, setSelectedVariant] = useState(0);
-  const [addedToCart, setAddedToCart] = useState(false);
+  // const [addedToCart, setAddedToCart] = useState(false);
 
   // If somehow product not found — safety fallback
   if (!product) {
@@ -71,6 +72,9 @@ export const ProductDetailScreen = ({
     );
   }
 
+  const { items, addItem } = useCartStore();
+  const addedToCart = items.some((i) => i.product.id == productId);
+
   const discount = getDiscount(product.price, product.originalPrice);
 
   // Dummy variants — in real app comes from API
@@ -78,7 +82,7 @@ export const ProductDetailScreen = ({
 
   const handleAddToCart = useCallback(() => {
     if (!product.inStock) return;
-    setAddedToCart(true);
+    addItem(product);
     Alert.alert('Added to Cart! 🛒', `${product.name} added successfully.`, [{ text: 'OK' }]);
   }, [product]);
 

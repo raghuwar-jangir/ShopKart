@@ -174,11 +174,7 @@ export const SearchScreen = () => {
             keyboardShouldPersistTaps="handled" // tap product while keyboard open works
             renderItem={({ item }) => (
               <View style={styles.cardWrapper}>
-                <ProductCard
-                  product={item}
-                  onPress={() => handleProductPress(item.id)}
-                  handleAddToCart={() => {}}
-                />
+                <ProductCard product={item} onPress={() => handleProductPress(item.id)} />
               </View>
             )}
             ListEmptyComponent={
