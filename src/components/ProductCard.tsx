@@ -2,11 +2,11 @@ import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Product } from '../types';
 import { COLORS, SPACING, FONT_SIZE, FONT_WEIGHT, RADIUS, SHADOW } from '../theme';
+import { useCartStore } from '@store/cartStore';
 
 type Props = {
   product: Product;
   onPress: () => void;
-  handleAddToCart: () => void;
 };
 
 // Render star rating as emoji string
@@ -21,8 +21,9 @@ const renderStars = (rating: number): string => {
 const getDiscount = (price: number, originalPrice: number): number =>
   Math.round(((originalPrice - price) / originalPrice) * 100);
 
-export const ProductCard = ({ product, onPress, handleAddToCart }: Props) => {
+export const ProductCard = ({ product, onPress }: Props) => {
   const discount = getDiscount(product.price, product.originalPrice);
+  const { addItem } = useCartStore();
 
   return (
     <Pressable
@@ -77,7 +78,7 @@ export const ProductCard = ({ product, onPress, handleAddToCart }: Props) => {
           {product.inStock && (
             <Pressable
               style={({ pressed }) => [styles.addButton, pressed && styles.addButtonPressed]}
-              onPress={handleAddToCart}
+              onPress={() => addItem(product)}
               accessible={true}
               accessibilityLabel={`Add ${product.name} to cart`}
               accessibilityRole="button"

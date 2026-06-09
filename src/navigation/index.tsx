@@ -18,6 +18,7 @@ import {
   TabParamList,
 } from './types';
 import { OrderHistoryScreen } from '@screens/OrderHistoryScreen';
+import { useCartStore } from '@store/cartStore';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 const HomeStack = createNativeStackNavigator<HomeStackParamList>();
@@ -77,6 +78,7 @@ const TAB_LABELS: Record<string, string> = {
 };
 
 export const RootNavigator = () => {
+  const { totalCount } = useCartStore();
   return (
     <NavigationContainer>
       <Tab.Navigator
@@ -112,7 +114,18 @@ export const RootNavigator = () => {
       >
         <Tab.Screen name="HomeTab" component={HomeStackNavigator} />
         <Tab.Screen name="SearchTab" component={SearchStackNavigator} />
-        <Tab.Screen name="CartTab" component={CartStackNavigator} />
+        <Tab.Screen
+          name="CartTab"
+          component={CartStackNavigator}
+          options={{
+            tabBarBadge: totalCount() > 0 ? totalCount() : undefined,
+            tabBarBadgeStyle: {
+              backgroundColor: COLORS.primary,
+              color: COLORS.white,
+              fontSize: FONT_SIZE.xs,
+            },
+          }}
+        />
         <Tab.Screen name="ProfileTab" component={ProfileStackNavigator} />
       </Tab.Navigator>
     </NavigationContainer>
