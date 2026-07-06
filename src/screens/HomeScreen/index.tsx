@@ -12,7 +12,7 @@ import { ProductCard } from '@components/ProductCard';
 import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { HomeStackParamList } from '@navigation/types';
-import { CompositeNavigationProp } from '@react-navigation/native';
+import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { useCartStore } from '@store/cartStore';
 
@@ -21,7 +21,8 @@ type HomeScreenNavigationProps = CompositeNavigationProp<
   BottomTabNavigationProp<HomeStackParamList>
 >;
 
-export const HomeScreen = ({ navigation }: { navigation: HomeScreenNavigationProps }) => {
+export const HomeScreen = () => {
+  const navigation = useNavigation<HomeScreenNavigationProps>();
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [refreshing, setRefreshing] = useState(false);
 

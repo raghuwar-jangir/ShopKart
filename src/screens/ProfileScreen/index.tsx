@@ -10,21 +10,18 @@ import {
   Alert,
   Modal,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { CompositeNavigationProp, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ProfileStackParamList } from '../../navigation/types';
+import { ProfileStackParamList, RootStackParamList } from '../../navigation/types';
 import { COLORS, SPACING, FONT_SIZE, FONT_WEIGHT, RADIUS, SHADOW } from '../../theme';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { useAuthStore } from '@store/authStore';
+import { useCartStore } from '@store/cartStore';
 
-type NavProp = NativeStackNavigationProp<ProfileStackParamList, 'ProfileScreen'>;
-
-// Dummy user
-const USER = {
-  name: 'Raghuwar Singh',
-  email: 'raghuwar@email.com',
-  phone: '+91 98765 43210',
-  avatar: '👨‍💻',
-};
+type NavProp = CompositeNavigationProp<
+  NativeStackNavigationProp<ProfileStackParamList, 'ProfileScreen'>,
+  NativeStackNavigationProp<RootStackParamList>
+>;
 
 // Menu sections
 type MenuItem = {
@@ -39,6 +36,9 @@ type MenuItem = {
 export const ProfileScreen = () => {
   const navigation = useNavigation<NavProp>();
   const [editVisbile, setEditVisible] = useState(false);
+
+  const { clearAuth, user, isLoggedIn } = useAuthStore();
+  const { clearCart } = useCartStore();
 
   const MENU_SECTIONS: { title: string; items: MenuItem[] }[] = [
     {
@@ -106,7 +106,17 @@ export const ProfileScreen = () => {
           onPress: () =>
             Alert.alert('Log out?', 'You will be signed out.', [
               { text: 'Cancel', style: 'cancel' },
-              { text: 'Log out', style: 'destructive', onPress: () => {} },
+              {
+                text: 'Log out',
+                style: 'destructive',
+                onPress: () => {
+                  clearAuth();
+                  clearCart();
+                  navigation.navigate('Auth', {
+                    screen: 'LoginScreen',
+                  });
+                },
+              },
             ]),
         },
       ],
@@ -128,68 +138,88 @@ export const ProfileScreen = () => {
           contentContainerStyle={styles.scrollContent}
         >
           {/* Avatar + user info */}
-          <View style={styles.avatarCard}>
-            <View style={styles.avatarCircle}>
-              <Text style={styles.avatarEmoji}>{USER.avatar}</Text>
+          {isLoggedIn ? (
+            <View style={styles.avatarCard}>
+              <View style={styles.avatarCircle}>
+                <Text style={styles.avatarEmoji}>👨‍💻</Text>
+              </View>
+              <View style={styles.userInfo}>
+                <Text style={styles.userName}>{user?.name}</Text>
+                <Text style={styles.userEmail}>{user?.email}</Text>
+                <Text style={styles.userPhone}>-</Text>
+              </View>
+              <Pressable
+                style={({ pressed }) => [styles.editBtn, pressed && styles.editBtnPressed]}
+                accessibilityLabel="Edit profile"
+                accessibilityRole="button"
+                onPress={() => setEditVisible(true)}
+              >
+                <Text style={styles.editIcon}>✏️</Text>
+              </Pressable>
             </View>
-            <View style={styles.userInfo}>
-              <Text style={styles.userName}>{USER.name}</Text>
-              <Text style={styles.userEmail}>{USER.email}</Text>
-              <Text style={styles.userPhone}>{USER.phone}</Text>
+          ) : (
+            <View style={styles.avatarCard}>
+              <View style={styles.avatarCircle}>
+                <Text style={styles.avatarEmoji}>👨‍💻</Text>
+              </View>
+              <View style={styles.userInfo}>
+                <Text style={styles.userName}>Guest User</Text>
+                <Text style={styles.userEmail}>Not logged in</Text>
+                <Text style={styles.userPhone}>-</Text>
+              </View>
             </View>
-            <Pressable
-              style={({ pressed }) => [styles.editBtn, pressed && styles.editBtnPressed]}
-              accessibilityLabel="Edit profile"
-              accessibilityRole="button"
-              onPress={() => setEditVisible(true)}
-            >
-              <Text style={styles.editIcon}>✏️</Text>
-            </Pressable>
-          </View>
-
+          )}
           {/* Stats row */}
-          <View style={styles.statsRow}>
-            {[
-              { label: 'Orders', value: '3' },
-              { label: 'Wishlist', value: '12' },
-              { label: 'Reviews', value: '5' },
-            ].map((stat) => (
-              <View key={stat.label} style={styles.statItem}>
-                <Text style={styles.statValue}>{stat.value}</Text>
-                <Text style={styles.statLabel}>{stat.label}</Text>
-              </View>
-            ))}
-          </View>
-
-          {/* Menu sections */}
-          {MENU_SECTIONS.map((section) => (
-            <View key={section.title} style={styles.section}>
-              <Text style={styles.sectionTitle}>{section.title}</Text>
-              <View style={styles.sectionCard}>
-                {section.items.map((item, index) => (
-                  <View key={item.id}>
-                    <Pressable
-                      style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
-                      onPress={item.onPress}
-                      accessibilityLabel={item.label}
-                      accessibilityRole="button"
-                    >
-                      <Text style={styles.menuIcon}>{item.icon}</Text>
-                      <View style={styles.menuText}>
-                        <Text style={[styles.menuLabel, item.danger && styles.menuLabelDanger]}>
-                          {item.label}
-                        </Text>
-                        {item.sublabel && <Text style={styles.menuSublabel}>{item.sublabel}</Text>}
-                      </View>
-                      {!item.danger && <Text style={styles.menuChevron}>›</Text>}
-                    </Pressable>
-                    {/* Divider between items, not after last */}
-                    {index < section.items.length - 1 && <View style={styles.itemDivider} />}
-                  </View>
-                ))}
-              </View>
+          {isLoggedIn && (
+            <View style={styles.statsRow}>
+              {[
+                { label: 'Orders', value: '3' },
+                { label: 'Wishlist', value: '12' },
+                { label: 'Reviews', value: '5' },
+              ].map((stat) => (
+                <View key={stat.label} style={styles.statItem}>
+                  <Text style={styles.statValue}>{stat.value}</Text>
+                  <Text style={styles.statLabel}>{stat.label}</Text>
+                </View>
+              ))}
             </View>
-          ))}
+          )}
+          {/* Menu sections */}
+          {MENU_SECTIONS.map((section) => {
+            return (
+              <View key={section.title} style={styles.section}>
+                <Text style={styles.sectionTitle}>{section.title}</Text>
+                <View style={styles.sectionCard}>
+                  {section.items.map((item, index) => (
+                    <View key={item.id}>
+                      <Pressable
+                        style={({ pressed }) => [
+                          styles.menuItem,
+                          pressed && styles.menuItemPressed,
+                        ]}
+                        onPress={item.onPress}
+                        accessibilityLabel={item.label}
+                        accessibilityRole="button"
+                      >
+                        <Text style={styles.menuIcon}>{item.icon}</Text>
+                        <View style={styles.menuText}>
+                          <Text style={[styles.menuLabel, item.danger && styles.menuLabelDanger]}>
+                            {item.label}
+                          </Text>
+                          {item.sublabel && (
+                            <Text style={styles.menuSublabel}>{item.sublabel}</Text>
+                          )}
+                        </View>
+                        {!item.danger && <Text style={styles.menuChevron}>›</Text>}
+                      </Pressable>
+                      {/* Divider between items, not after last */}
+                      {index < section.items.length - 1 && <View style={styles.itemDivider} />}
+                    </View>
+                  ))}
+                </View>
+              </View>
+            );
+          })}
 
           {/* App version */}
           <Text style={styles.version}>ShopKart v1.0.0</Text>
@@ -199,7 +229,7 @@ export const ProfileScreen = () => {
         <Modal visible={editVisbile} animationType="slide" transparent={true}>
           <Pressable onPress={() => setEditVisible(false)} style={styles.modalOverlay}>
             <View style={{ alignContent: 'center' }}>
-              <Text style={{color: 'white'}}>Profile Edit form</Text>
+              <Text style={{ color: 'white' }}>Profile Edit form</Text>
             </View>
           </Pressable>
         </Modal>

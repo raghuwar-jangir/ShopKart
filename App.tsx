@@ -1,4 +1,4 @@
-import { RootNavigator } from '@navigation/index';
+import { RootNavigation } from '@navigation/index';
 export default function App() {
-  return <RootNavigator />;
+  return <RootNavigation />;
 }

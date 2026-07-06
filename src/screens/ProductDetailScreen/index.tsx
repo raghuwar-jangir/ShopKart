@@ -37,13 +37,12 @@ const getDiscount = (price: number, original: number) =>
   Math.round(((original - price) / original) * 100);
 
 export const ProductDetailScreen = ({
-  navigation,
   route,
 }: {
   navigation: ProductDetailNavigationProp;
   route: RouteType;
 }) => {
-  // const navigation = useNavigation();
+  const navigation = useNavigation();
   // const route = useRoute<RouteType>();
 
   // Get productId passed from HomeScreen

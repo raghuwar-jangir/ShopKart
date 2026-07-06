@@ -1,3 +1,4 @@
+// app types
 export type Product = {
   id: string;
   name: string;
@@ -27,4 +28,16 @@ export type Banner = {
 export type CartItem = {
   product: Product;
   quantity: number;
+};
+
+// auth types
+export type AuthUser = {
+  id: string;
+  name: string;
+  email: string;
+};
+
+export type LoginResponse = {
+  token: string;
+  user: AuthUser;
 };
